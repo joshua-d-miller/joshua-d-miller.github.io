@@ -6,6 +6,8 @@ on:
   push:
     branches: [master]
   pull_request:          # builds (but doesn't deploy) PRs, so a broken build shows up before merge
+  schedule:              # every night: a new Family Chalk Planner release shows on its page by morning
+    - cron: "17 7 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,6 +28,8 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # (reading the latest release, without the anonymous limit)
 
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
