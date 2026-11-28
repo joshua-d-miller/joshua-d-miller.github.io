@@ -21,7 +21,7 @@ actions:
     icon: book
 facts:
   - label: Version
-    value: 1.2.6
+    value: latest # (filled in from the latest release when the site is built)
   - label: Runs on
     value: Home Assistant, Docker, Debian, Ubuntu or a Raspberry Pi
   - label: Calendars
