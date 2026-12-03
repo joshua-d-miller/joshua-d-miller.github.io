@@ -30,9 +30,14 @@
     based on how long they've been in testing.
   tags: [Python, Munki]
 
-- name: LAPS for macOS
-  repo: https://github.com/joshua-d-miller/LAPS-for-macOS
+- name: LAPSLens
+  page: /projects/lapslens/
+  repo: https://github.com/joshua-d-miller/LAPSLens
+  icon: /assets/img/projects/lapslens-icon.png
   summary: >-
-    A Mac app for help desks to look up and reset LAPS passwords stored in
-    Active Directory.
-  tags: [Swift, macOS, Active Directory]
+    A Mac app for help desk techs to look up a computer's LAPS password,
+    wherever it's kept: Windows LAPS, encrypted Windows LAPS or legacy LAPS
+    in Active Directory, or a value pasted from Entra ID or an MDM. Replaces
+    LAPS for macOS.
+  tags: [Swift, macOS, Active Directory, Windows LAPS]
+  featured: true
