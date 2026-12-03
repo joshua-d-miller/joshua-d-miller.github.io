@@ -9,7 +9,7 @@ description: >-
   macOSLAPS rotates a Mac's local administrator password on a schedule and
   keeps it in your MDM (plain or encrypted), on the Mac behind a reveal code,
   or in Active Directory.
-related_title: LAPS
+related_title: macOSLAPS
 actions:
   - label: Read the documentation
     url: /macOSLAPS/

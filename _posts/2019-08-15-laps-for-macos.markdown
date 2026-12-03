@@ -4,12 +4,14 @@ published: true
 comments: true
 title: "LAPS for macOS"
 date: 2019-08-15T09:16:00-04:00
-img: LAPS.png
+img: LAPSLens.png
 tags:
     - Active Directory
     - Mac Management
     - macOS
 ---
+**LAPS for macOS is now [LAPSLens]({{ '/projects/lapslens/' | relative_url }})**, a ground-up rewrite that also reads Windows LAPS and encrypted Windows LAPS. This post describes the original app.
+
 I am excited to announce a new macOS application called **LAPS for macOS**. This application will allow you to grab LAPS passwords much similar to the **LAPS UI** for Windows from Active Directory on your macOS device instead of using RDP to connect to a server and pull the password.
 
 ## Features
