@@ -4,7 +4,7 @@ name: Deploy site to Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:          # builds (but doesn't deploy) PRs, so a broken build shows up before merge
   schedule:              # every night: a new Family Chalk Planner release shows on its page by morning
     - cron: "17 7 * * *"
