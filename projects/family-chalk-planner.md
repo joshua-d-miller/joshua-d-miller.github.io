@@ -13,6 +13,9 @@ actions:
   - label: Install it
     url: "#install"
     icon: download
+  - label: Try the demo
+    url: /projects/family-chalk-planner/demo/
+    icon: play
   - label: Source on GitHub
     url: https://github.com/joshua-d-miller/family-chalk-planner
     icon: github

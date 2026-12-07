@@ -4,7 +4,7 @@ name: Deploy site to Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:          # builds (but doesn't deploy) PRs, so a broken build shows up before merge
   schedule:              # every night: a new Family Chalk Planner release shows on its page by morning
     - cron: "17 7 * * *"
@@ -30,6 +30,16 @@ jobs:
       - run: npm run build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # (reading the latest release, without the anonymous limit)
+
+      # The Family Chalk Planner browser demo: plain files from the newest release's demo.zip
+      # (family-chalk-planner's docs/demo-on-the-site.md). Runs on PRs too, so a broken download shows up.
+      - name: The Family Chalk Planner demo (the newest release's demo.zip)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo joshua-d-miller/family-chalk-planner --pattern demo.zip --dir "$RUNNER_TEMP"
+          mkdir -p _site/projects/family-chalk-planner/demo
+          unzip -q -o "$RUNNER_TEMP/demo.zip" -d _site/projects/family-chalk-planner/demo
 
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
