@@ -51,3 +51,10 @@ Put the image in `assets/img/` and a 160×160 (or smaller) copy with the same na
 The colors are CSS custom properties at the top of `assets/css/site.css`. "Auto" follows the reader's system setting;
 the switch in the sidebar can pin light or dark, which is remembered in the browser. Every text color meets WCAG AA
 contrast in both themes. If you change a color, check it with a contrast checker.
+
+## Credits
+
+- `assets/img/thumbs/DNS.png` combines the server shape of Google's
+  [Material Symbols](https://github.com/google/material-design-icons) "dns" icon (Apache License 2.0) with the globe
+  from Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT License,
+  Copyright (c) 2020 Microsoft Corporation).
