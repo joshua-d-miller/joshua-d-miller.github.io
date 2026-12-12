@@ -3,14 +3,19 @@ title: "Naming Every Device on the Network: Kea Leases to BIND DNS, with FreeRAD
 date: 2026-12-11T22:50:59-05:00
 tags:
   - Homelab
+  - Proxmox
   - OPNsense
   - DNS
   - Python
 ---
-My firewall runs OPNsense with Kea for DHCP, and my DNS server runs BIND. Kea's own DDNS updates name each device
-after whatever hostname it reports, and that's where it goes wrong. Every iPhone calls itself `iPhone`, every iPad
-calls itself `iPad`, and every Kasa smart plug in the house calls itself `HS103`. Only one device can own
-`iphone.home.lan`, so the records end up flipping between devices or going stale.
+My firewall runs OPNsense with Kea for DHCP. Kea itself can send DNS updates (DDNS), but OPNsense doesn't really
+offer it: there's no DDNS setup for Kea in OPNsense, so devices that get an address from Kea don't get a DNS name.
+So I built a small DNS server of my own, BIND in a Proxmox container, and a script that fills it in from the Kea
+leases.
+
+Naming each device after the hostname it reports wouldn't have worked anyway. Every iPhone calls itself `iPhone`,
+every iPad calls itself `iPad`, and every Kasa smart plug in the house calls itself `HS103`. Only one device can
+own `iphone.home.lan`, so the records would keep flipping between devices or go stale.
 
 I already keep a list of every device I know about in FreeRADIUS, the MAC address as the username and a friendly
 name like "Josh's iPhone" as the description. So I wrote a small script that uses *that* list as the source of
@@ -54,6 +59,51 @@ A DNS sync that wipes your zone because the firewall had a bad moment is worse t
 - It remembers what it last pushed in `/var/lib/dns-sync/state.json`, so each run sends only what changed.
   After restoring BIND zones from a backup, run it once with `--full` to push every record again.
 - `--dry-run` prints what it would change without touching anything.
+
+## Building the DNS server
+
+The DNS server is a small Debian container (LXC) on Proxmox: one core, 256 MB of memory and a 2 GB disk is
+plenty for BIND on a home network. Run this on the Proxmox host, with your own values in the first few lines.
+It uses the newest Debian template you've downloaded (if you have none, run `pveam update`, then
+`pveam download local` with a `debian-…-standard` name from `pveam available`).
+
+```bash
+GW=192.168.1.1        # your router (OPNsense)
+IP=192.168.1.53/24    # the DNS server's address
+BRIDGE=vmbr0          # the bridge your LAN is on
+STORAGE=local-lvm     # where the container's disk goes
+
+CT=$(pvesh get /cluster/nextid)
+pct create $CT $(pveam list local | awk '/debian-.*-standard/{print $1}' | tail -1) \
+  --hostname dns --cores 1 --memory 256 --swap 0 --rootfs $STORAGE:2 \
+  --unprivileged 1 --onboot 1 --nameserver $GW \
+  --net0 name=eth0,bridge=$BRIDGE,ip=$IP,gw=$GW \
+  && pct start $CT && pct enter $CT
+```
+
+The container has no root password, so its console in the Proxmox web interface would stop at a login prompt
+you can't get past. Like the [Proxmox VE community scripts](https://community-scripts.github.io/ProxmoxVE/) do,
+you can have the console log you in as root on its own. Run this inside the container (the `pct enter` above
+puts you there):
+
+```bash
+mkdir -p /etc/systemd/system/container-getty@1.service.d
+cat > /etc/systemd/system/container-getty@1.service.d/override.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud tty%I 115200,38400,9600 $TERM
+EOF
+systemctl daemon-reload && systemctl restart container-getty@1.service
+```
+
+This only changes the console, which only Proxmox admins can open (and they can already `pct enter` as root).
+Logins over the network still need a password or a key.
+
+Then install BIND, the DNS tools and Python:
+
+```bash
+apt update && apt install -y bind9 bind9-dnsutils python3
+```
 
 ## Setting it up
 
