@@ -1,0 +1,24 @@
+# /etc/dns-sync/config.ini  (chmod 600: it holds your OPNsense API secret)
+
+[opnsense]
+url = https://opnsense.example.lan
+key = YOUR_OPNSENSE_API_KEY
+secret = YOUR_OPNSENSE_API_SECRET
+
+[names]
+# Hostnames too common to be a name on their own. Devices that report one of these
+# get the last 4 hex digits of their MAC added, e.g. iphone-3f9a, ipad-07c2, hs103-5d1e.
+generic = iphone, ipad, android, hs103, localhost, unknown
+
+# One section per Kea interface: [zone:<interface description as OPNsense shows it>]
+[zone:LAN]
+zone = home.example.lan
+tsig_key = /etc/dns-sync/home.key
+# no: only devices you named in FreeRADIUS get a record
+auto_names = no
+
+[zone:IoT]
+zone = iot.example.lan
+tsig_key = /etc/dns-sync/iot.key
+# yes: unnamed devices get their own hostname (or hostname-<mac4> when generic)
+auto_names = yes
