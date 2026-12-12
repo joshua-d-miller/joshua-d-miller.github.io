@@ -1,15 +1,60 @@
 #!/usr/bin/env python3
-"""Keep BIND A records in step with Kea leases. Device names come from the FreeRADIUS user list
-(MAC = username, name = description), so renaming a device in FreeRADIUS renames its DNS record.
-Zones with auto_names = yes also name devices that are not in FreeRADIUS: their own hostname, or
-hostname-<last 4 of MAC> when the hostname is generic (see [names] generic) or missing.
-
-Usage: dns-sync.py [--dry-run] [--full]
-  --dry-run  print what would change, touch nothing
-  --full     re-push every record (use after restoring BIND zones; the state file is otherwise trusted)
 """
+===============================================================================
+ Homelab | DNS sync | dns-sync.py
+===============================================================================
+ Version:   1.0.0
+ Author:    Joshua D. Miller, Claude
+ Created:   2026-12-12
+ Updated:   2026-12-12
+
+ Purpose:
+     Keeps BIND's A records in step with the Kea DHCP leases on OPNsense.
+     Each device is named from the FreeRADIUS user list (the MAC address is
+     the username, the friendly name is the description), so renaming a
+     device in FreeRADIUS renames its DNS record on the next run.
+
+     Zones with auto_names = yes also name devices that aren't in
+     FreeRADIUS: their own hostname, or hostname-<last 4 of the MAC> when
+     the hostname is generic (iPhone, iPad, HS103, ... see [names] generic
+     in the config) or missing. Two devices reporting the same hostname
+     both get the suffix, so neither takes the other's record.
+
+ Usage:
+     dns-sync.py              push what changed since the last run
+     dns-sync.py --dry-run    print what would change, touch nothing
+     dns-sync.py --full       push every record again (after restoring
+                              BIND's zones from a backup; otherwise the
+                              state file is trusted)
+
+ How it fits:
+     Runs on the BIND server, on a schedule (cron or a systemd timer).
+     Reads /etc/dns-sync/config.ini (OPNsense API key, one [zone:...]
+     section per Kea interface) and keeps what it last pushed in
+     /var/lib/dns-sync/. Needs Python 3 and nsupdate; nothing else.
+
+ Known limitations:
+     IPv4 A records only. A FreeRADIUS name that matches another device's
+     own hostname in the same zone isn't caught: one record wins.
+===============================================================================
+ CHANGELOG
+===============================================================================
+ Version   Date         Author    Description
+ -------   ----------   -------   --------------------------------------------
+ 1.0.0     2026-12-12   joshua    New file.
+                        claude
+===============================================================================
+"""
+
 import base64, configparser, json, os, re, subprocess, sys, time, urllib.request
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ------------ ###
+### | Settings | ###
+### ------------ ###
+### Where the config and the saved state live, how long the records are     ###
+### cached for (TTL, in seconds), and what a DNS name and a MAC address     ###
+### look like.                                                              ###
 CONF = "/etc/dns-sync/config.ini"
 STATE = "/var/lib/dns-sync/state.json"
 NAMES_CACHE = "/var/lib/dns-sync/names.json"
@@ -18,14 +63,26 @@ LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 MAC = re.compile(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ---------------------- ###
+### | Text to a DNS name | ###
+### ---------------------- ###
+### Lower case, apostrophes dropped, "&" spelled out, and anything else     ###
+### that isn't a letter or digit becomes a dash: "Josh's iPhone" becomes    ###
+### joshs-iphone.                                                           ###
 def slug(text):
     s = text.lower().replace("'", "").replace("&", "and")
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ------------------------- ###
+### | Names from FreeRADIUS | ###
+### ------------------------- ###
+### Turns the FreeRADIUS user rows into {mac: name}. Skips disabled users,  ###
+### usernames that aren't MAC addresses, descriptions that make no usable   ###
+### name, and any name claimed by more than one MAC.                        ###
 def names_from_radius(rows):
-    """FreeRADIUS user rows -> {mac: dns_label}. Skips disabled users, non-MAC usernames,
-    unusable names, and any name claimed by more than one MAC."""
     names, claims = {}, {}
     for r in rows:
         mac = str(r.get("username", "")).strip().lower()
@@ -45,23 +102,35 @@ def names_from_radius(rows):
     return names
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ----------------------------- ###
+### | Names for everything else | ###
+### ----------------------------- ###
+### For a device with no FreeRADIUS entry: its own hostname, or             ###
+### hostname-<last 4 of the MAC> when the hostname is on the generic list   ###
+### or unusable. auto_label returns the name and whether it's plain or      ###
+### already suffixed.                                                       ###
 def mac4(row):
     return row["hwaddr"].lower().replace(":", "")[-4:]
 
 
 def auto_label(row, generic):
-    """Name for a device with no FreeRADIUS entry: its own hostname, or hostname-<mac4> when the
-    hostname is generic (on the list) or unusable. Returns (label, kind) with kind plain|suffixed."""
     host = slug((row.get("hostname") or "").split(".")[0])[:50].strip("-")
     if LABEL.match(host) and host not in generic:
         return host, "plain"
     return f"{host if LABEL.match(host) else 'device'}-{mac4(row)}", "suffixed"
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### --------------------------- ###
+### | Working out the changes | ###
+### --------------------------- ###
+### Which records each zone should have, compared with what was pushed last ###
+### time. Reservations always count; dynamic leases only while they're      ###
+### active and unexpired. zones is {interface: (zone, tsig_keyfile,         ###
+### auto_names)} and state is {fqdn: {ip, zone, key}}. Returns the records  ###
+### to set and the names to remove.                                         ###
 def plan(rows, names, zones, state, now, full=False, generic=frozenset()):
-    """zones: {if_descr: (zone, tsig_keyfile, auto_names)}; state: {fqdn: {ip, zone, key}}.
-    auto_names zones also name devices missing from `names` (see auto_label).
-    Returns (changes, removals) as {fqdn: {ip, zone, key}} and [fqdn]."""
     entries = []  # (label, kind, row, zone)
     for r in rows:
         zone = zones.get(r.get("if_descr"))
@@ -88,6 +157,13 @@ def plan(rows, names, zones, state, now, full=False, generic=frozenset()):
     return changes, removals
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ----------------------- ###
+### | Talking to OPNsense | ###
+### ----------------------- ###
+### Reads a list from the OPNsense API. Stops if the answer is partial, so  ###
+### a bad moment on the firewall never deletes records. If FreeRADIUS can't ###
+### be read, the last names that were saved are used instead.               ###
 def opn_get(c, path):
     tok = base64.b64encode(f"{c['opnsense']['key']}:{c['opnsense']['secret']}".encode()).decode()
     req = urllib.request.Request(c["opnsense"]["url"] + path, headers={"Authorization": "Basic " + tok})
@@ -112,11 +188,23 @@ def load_names(c):
         return json.load(open(NAMES_CACHE))
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### ------------------- ###
+### | Talking to BIND | ###
+### ------------------- ###
+### Sends one zone's changes to the local BIND server with nsupdate, signed ###
+### with that zone's TSIG key.                                              ###
 def nsupdate(zone, key, lines):
     text = f"server 127.0.0.1\nzone {zone}\n" + "\n".join(lines) + "\nsend\n"
     subprocess.run(["nsupdate", "-k", key], input=text, text=True, check=True)
 
 
+# ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: #
+### -------------- ###
+### | Running it | ###
+### -------------- ###
+### Reads the config, works out the changes, prints them, and (unless       ###
+### --dry-run) sends them to BIND and saves what was pushed.                ###
 def main():
     dry, full = "--dry-run" in sys.argv, "--full" in sys.argv
     c = configparser.ConfigParser()
