@@ -1,6 +1,7 @@
 ---
 title: "Naming Every Device on the Network: Kea Leases to BIND DNS, with FreeRADIUS as the Source of Names"
 date: 2026-12-11T22:50:59-05:00
+img: DNS.png
 tags:
   - Homelab
   - Proxmox
