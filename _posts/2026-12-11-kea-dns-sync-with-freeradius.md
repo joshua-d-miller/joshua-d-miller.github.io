@@ -1,6 +1,6 @@
 ---
 title: "Naming Every Device on the Network: Kea Leases to BIND DNS, with FreeRADIUS as the Source of Names"
-date: 2026-12-12T09:00:00-05:00
+date: 2026-12-11T22:50:59-05:00
 tags:
   - Homelab
   - OPNsense
@@ -109,8 +109,8 @@ auto_names = yes
 ===============================================================================
  Version:   1.0.0
  Author:    Joshua D. Miller, Claude
- Created:   2026-12-12
- Updated:   2026-12-12
+ Created:   2026-12-11
+ Updated:   2026-12-11
 
  Purpose:
      Keeps BIND's A records in step with the Kea DHCP leases on OPNsense.
@@ -145,7 +145,7 @@ auto_names = yes
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.0.0     2026-12-12   joshua    New file.
+ 1.0.0     2026-12-11   joshua    New file.
                         claude
 ===============================================================================
 """
