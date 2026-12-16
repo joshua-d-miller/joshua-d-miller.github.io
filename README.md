@@ -1,7 +1,7 @@
 # joshua-d-miller.com
 
 Source for [www.joshua-d-miller.com](https://www.joshua-d-miller.com), built with [Eleventy](https://www.11ty.dev/)
-(Node.js, no Ruby) and published to GitHub Pages by `.github/workflows/pages.yml` on every push to `master`.
+(Node.js, no Ruby) and published to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
 Pull requests are built too, so a broken build shows up before you merge. Dependabot opens a PR once a month when
 Eleventy, a plugin or a workflow action has an update.
 
