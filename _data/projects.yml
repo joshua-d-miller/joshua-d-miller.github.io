@@ -24,11 +24,14 @@
   featured: true
 
 - name: munki-promote
+  page: /projects/munki-promote/
   repo: https://github.com/joshua-d-miller/munki-promote
+  icon: /assets/img/projects/munki-promote-icon.png
   summary: >-
-    Promotes Munki items from testing to production catalogs automatically,
-    based on how long they've been in testing.
-  tags: [Python, Munki]
+    Promotes Munki items from one catalog to the next once they've gone
+    unchanged for a set number of days, through as many rings as you like.
+    Runs from cron, launchd or CI, and posts to Teams or Slack.
+  tags: [Python, Munki, CI]
 
 - name: LAPSLens
   page: /projects/lapslens/
