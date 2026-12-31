@@ -1,6 +1,7 @@
 ---
 title: "Bringing Meross HomeKit Devices Back After a Factory Reset, Automatically"
 date: 2026-12-31T15:00:00-05:00
+img: HomeKit.png
 tags:
   - Homelab
   - Home Assistant
