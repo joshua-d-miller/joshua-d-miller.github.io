@@ -78,3 +78,9 @@ The code, setup steps and troubleshooting notes are in the
 [homekit folder of my homelab repo](https://github.com/joshua-d-miller/homelab/tree/main/homekit). You'll need a
 host with a Wi-Fi radio the devices' hotspots can reach, Home Assistant with the HomeKit Device integration, and each
 device's eight-digit setup code. Save those codes now, before you need them.
+
+---
+
+*Apple, HomeKit, Apple Home and the HomeKit logo are trademarks of Apple Inc. Meross is a trademark of Meross
+Technology. This post and `hk-provision` aren't affiliated with or endorsed by Apple or Meross. The HomeKit logo
+used here comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Apple_HomeKit_logo.svg).*

@@ -58,3 +58,6 @@ contrast in both themes. If you change a color, check it with a contrast checker
   [Material Symbols](https://github.com/google/material-design-icons) "dns" icon (Apache License 2.0) with the globe
   from Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT License,
   Copyright (c) 2020 Microsoft Corporation).
+- `assets/img/thumbs/HomeKit.png` is rendered from
+  [File:Apple_HomeKit_logo.svg](https://commons.wikimedia.org/wiki/File:Apple_HomeKit_logo.svg) on Wikimedia Commons.
+  HomeKit and the HomeKit logo are trademarks of Apple Inc.; it's used only to identify the product the post is about.
